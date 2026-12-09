@@ -61,8 +61,14 @@ export const TAKEN = 1;
 export const FULL = 2;
 export const FAILED = -1;
 
-/** Reads the whole board, cards in board order; null when unreadable. */
+/** Reads the whole board, cards in board order; null when DIR is not a
+    folder. A folder without board.txt has the four default columns. */
 export const loadBoard: (dir: string) => Board | null = native("kanban.load");
+
+/** Creates the board folder, a default board.txt when missing, and every
+    column folder; 0 on success. An existing board.txt is kept. */
+export const createBoard: (dir: string, title: string) => number =
+  native("kanban.create");
 
 /** One card with its file text verbatim; null when it is missing. */
 export const readCard: (dir: string, column: string, id: string) => CardFile | null =

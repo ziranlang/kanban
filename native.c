@@ -9,6 +9,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #if defined(__linux__) && !defined(__EMSCRIPTEN__)
 #include <poll.h>
@@ -101,8 +102,10 @@ static ZxValue method_load(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   (void)fn;
   char *dir = zx_check_string(r, args, count, 0, NULL, "kanban.load");
+  struct stat info;
   KanbanBoard board;
-  if (kanban_read_board(dir, &board) != KANBAN_OK) {
+  if (stat(dir, &info) != 0 || !S_ISDIR(info.st_mode) ||
+      kanban_read_board(dir, &board) != KANBAN_OK) {
     free(dir);
     return zx_null();
   }
@@ -129,6 +132,17 @@ static ZxValue method_load(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   kanban_free_board(&board);
   free(dir);
   return object_of(r, names, items, 4);
+}
+
+static ZxValue method_create(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  char *dir = zx_check_string(r, args, count, 0, NULL, "kanban.create");
+  char *title = zx_check_string(r, args, count, 1, NULL, "kanban.create");
+  int result = kanban_create_board(dir, title);
+  free(dir);
+  free(title);
+  return zx_number(result);
 }
 
 static ZxValue method_card(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -529,6 +543,7 @@ static ZxValue method_unwatch(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 void zx_kanban_register(ZxRuntime *r, void *host) {
   (void)host;
   zx_register_native(r, "kanban.load", method_load);
+  zx_register_native(r, "kanban.create", method_create);
   zx_register_native(r, "kanban.card", method_card);
   zx_register_native(r, "kanban.find", method_find);
   zx_register_native(r, "kanban.pick", method_pick);

@@ -339,6 +339,42 @@ int kanban_read_board(const char *dir, KanbanBoard *board) {
   return KANBAN_OK;
 }
 
+int kanban_create_board(const char *dir, const char *title) {
+  if (ensure_dir(dir) != KANBAN_OK) {
+    return KANBAN_ERROR;
+  }
+  char *path = join_path(dir, "board.txt");
+  if (!path) {
+    return KANBAN_ERROR;
+  }
+  int result = KANBAN_OK;
+  if (!path_exists(path)) {
+    static const char columns[] = "columns: todo \"To Do\" | in_progress "
+                                  "\"In Progress\" | waiting \"Waiting\" | "
+                                  "done \"Done\"\n";
+    size_t bytes = strlen(title) + sizeof columns + 16;
+    char *text = malloc(bytes);
+    result = text ? KANBAN_OK : KANBAN_ERROR;
+    if (text) {
+      snprintf(text, bytes, "title: %s\n%s", title, columns);
+      result = write_file_atomic(path, text);
+      free(text);
+    }
+  }
+  free(path);
+  KanbanBoard board;
+  if (result != KANBAN_OK || kanban_read_board(dir, &board) != KANBAN_OK) {
+    return KANBAN_ERROR;
+  }
+  for (size_t i = 0; i < board.column_count && result == KANBAN_OK; i++) {
+    char *folder = join_path(dir, board.columns[i].dir);
+    result = folder ? ensure_dir(folder) : KANBAN_ERROR;
+    free(folder);
+  }
+  kanban_free_board(&board);
+  return result;
+}
+
 const KanbanColumn *kanban_board_column(const KanbanBoard *board, const char *dir) {
   for (size_t i = 0; i < board->column_count; i++) {
     if (board->columns[i].dir && !strcmp(board->columns[i].dir, dir)) {

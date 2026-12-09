@@ -57,6 +57,9 @@ typedef struct {
 } KanbanText;
 
 /* Boards. A folder without board.txt gets the four default columns. */
+/* Creates DIR with a board.txt titled TITLE when it has none, and every
+   column folder the board names. An existing board.txt is left untouched. */
+int kanban_create_board(const char *dir, const char *title);
 int kanban_read_board(const char *dir, KanbanBoard *board);
 void kanban_free_board(KanbanBoard *board);
 const KanbanColumn *kanban_board_column(const KanbanBoard *board, const char *dir);

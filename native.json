@@ -1,0 +1,4 @@
+{
+  "register": "zx_kanban_register",
+  "sources": ["kanban.c", "command.c", "native.c"]
+}

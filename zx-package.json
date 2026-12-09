@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "name": "ziran/kanban",
+  "description": "Folder-of-cards kanban boards: human-readable card files, atomic rename moves, pick races and inotify watching.",
+  "entries": {
+    "kanban": {
+      "source": "kanban.ts",
+      "kind": "library"
+    },
+    "cli": {
+      "source": "cli.ts",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/host": "266c1f72836abb13d55dc711c30798beabb28dae",
+    "ziran/process": "latest"
+  },
+  "hosts": {
+    "native": "native.json",
+    "include": [
+      "kanban.h"
+    ]
+  }
+}

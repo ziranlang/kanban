@@ -3,10 +3,10 @@
     "file": "bundle.tar",
     "sha256": "87b0fa48b8e9d382bda840770066852f3b22d359e1822a5ebbac86983a4a2c9a"
   },
-  "commit": "511d23f7d3e43b9df6da6c11a8c76090ee2cd941",
+  "commit": "fd628724f984eb6b5f1aa7379d08f879e44be715",
   "dependencies": {
     "ziran/host": {
-      "commit": "e3b4f6b119b68353dfb2b474831194fca9949e1b",
+      "commit": "3e9b517b8be891b3f826fff16d326dacadeadf27",
       "source": "sibling:host"
     },
     "ziran/process": {
@@ -278,8 +278,8 @@
   },
   "name": "ziran/kanban",
   "toolchain": {
-    "commit": "39b6b8b54309910287eb9a9ae21ae36cfbe7ecb0",
-    "compiler_sha256": "8807df313b44eb0c10745836a459ab4c3150498c7eb6cc76f0befff30ca21866",
+    "commit": "62c1729ab6dea8c62a016c5e832598587e6605b0",
+    "compiler_sha256": "c76d86d2ce6106757d34e4fcce530e9e6c609cd65d0e76f847e9b61453833516",
     "repository": "ziran/tao",
     "ziran_sha256": "840363c61122ea2f83415205eb6d8d645bb4adc4c9b4e738528b6a0136156308"
   }

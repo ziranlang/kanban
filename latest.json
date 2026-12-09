@@ -1,0 +1,286 @@
+{
+  "bundle": {
+    "file": "bundle.tar",
+    "sha256": "87b0fa48b8e9d382bda840770066852f3b22d359e1822a5ebbac86983a4a2c9a"
+  },
+  "commit": "511d23f7d3e43b9df6da6c11a8c76090ee2cd941",
+  "dependencies": {
+    "ziran/host": {
+      "commit": "e3b4f6b119b68353dfb2b474831194fca9949e1b",
+      "source": "sibling:host"
+    },
+    "ziran/process": {
+      "commit": "cce65504f57e6056205dcebf8d49ada3e4f42345",
+      "source": "sibling:process"
+    }
+  },
+  "dirty": false,
+  "entries": {
+    "cli": {
+      "api": {
+        "entry": -1,
+        "functions": 14,
+        "modules": [
+          {
+            "exports": [
+              {
+                "name": "rename",
+                "type": "(arg0: string, arg1: string) => boolean"
+              },
+              {
+                "name": "unlink",
+                "type": "(arg0: string) => boolean"
+              },
+              {
+                "name": "mkdir",
+                "type": "(arg0: string) => boolean"
+              },
+              {
+                "name": "access",
+                "type": "(arg0: string) => boolean"
+              },
+              {
+                "name": "exit",
+                "type": "(arg0: number) => void"
+              },
+              {
+                "name": "wait",
+                "type": "(arg0: number) => number"
+              },
+              {
+                "name": "poll",
+                "type": "(arg0: number) => number"
+              },
+              {
+                "name": "spawn",
+                "type": "(arg0: string, arg1: Array<string>) => number"
+              },
+              {
+                "name": "env",
+                "type": "(arg0: string) => string | null"
+              },
+              {
+                "name": "exePath",
+                "type": "() => string | null"
+              },
+              {
+                "name": "argv",
+                "type": "() => Array<string>"
+              }
+            ],
+            "id": "../process/process.ts"
+          },
+          {
+            "exports": [
+              {
+                "name": "unwatch",
+                "type": "(arg0: number) => void"
+              },
+              {
+                "name": "pollWatch",
+                "type": "(arg0: number, arg1: number) => Array<string>"
+              },
+              {
+                "name": "watch",
+                "type": "(arg0: string) => number"
+              },
+              {
+                "name": "command",
+                "type": "(arg0: string, arg1: Array<string>, arg2: number) => { \"output\": string; \"status\": number; }"
+              },
+              {
+                "name": "archive",
+                "type": "(arg0: string, arg1: number) => number"
+              },
+              {
+                "name": "setTitle",
+                "type": "(arg0: string, arg1: string, arg2: string, arg3: string) => string | null"
+              },
+              {
+                "name": "setBody",
+                "type": "(arg0: string, arg1: string, arg2: string, arg3: string) => number"
+              },
+              {
+                "name": "appendLog",
+                "type": "(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string) => number"
+              },
+              {
+                "name": "add",
+                "type": "(arg0: string, arg1: string, arg2: string, arg3: string | null) => string | null"
+              },
+              {
+                "name": "move",
+                "type": "(arg0: string, arg1: string, arg2: string, arg3: string) => string | null"
+              },
+              {
+                "name": "pick",
+                "type": "(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string) => { \"id\": string | null; \"status\": number; }"
+              },
+              {
+                "name": "findCard",
+                "type": "(arg0: string, arg1: string) => { \"column\": string; \"id\": string; } | null"
+              },
+              {
+                "name": "readCard",
+                "type": "(arg0: string, arg1: string, arg2: string) => { \"raw\": string; \"card\": { \"checklistTotal\": number; \"checklistDone\": number; \"mtime\": number; \"log\": Array<string>; \"body\": string; \"fields\": { [key: string]: string; }; \"due\": string | null; \"priority\": number; \"tags\": Array<string>; \"agent\": string | null; \"project\": string | null; \"title\": string; \"column\": string; \"id\": string; }; } | null"
+              },
+              {
+                "name": "createBoard",
+                "type": "(arg0: string, arg1: string) => number"
+              },
+              {
+                "name": "loadBoard",
+                "type": "(arg0: string) => { \"columns\": Array<{ \"cards\": Array<{ \"checklistTotal\": number; \"checklistDone\": number; \"mtime\": number; \"log\": Array<string>; \"body\": string; \"fields\": { [key: string]: string; }; \"due\": string | null; \"priority\": number; \"tags\": Array<string>; \"agent\": string | null; \"project\": string | null; \"title\": string; \"column\": string; \"id\": string; }>; \"limit\": number; \"label\": string; \"dir\": string; }>; \"profile\": string | null; \"title\": string; \"dir\": string; } | null"
+              },
+              {
+                "name": "FAILED",
+                "type": "number"
+              },
+              {
+                "name": "FULL",
+                "type": "number"
+              },
+              {
+                "name": "TAKEN",
+                "type": "number"
+              },
+              {
+                "name": "PICKED",
+                "type": "number"
+              }
+            ],
+            "id": "kanban.ts"
+          },
+          {
+            "exports": [],
+            "id": "cli.ts"
+          }
+        ],
+        "services": [],
+        "view": -1
+      },
+      "file": "cli.zx",
+      "interface": "cli.zx.d.ts",
+      "interface_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "library",
+      "sha256": "e2dc62a6f0c24e6ae68d10e1656cb9a5a9a1adcf6394ad50561691ccb8e52ad7",
+      "source": "cli.ts"
+    },
+    "kanban": {
+      "api": {
+        "entry": -1,
+        "functions": 1,
+        "modules": [
+          {
+            "exports": [
+              {
+                "name": "unwatch",
+                "type": "(arg0: number) => void"
+              },
+              {
+                "name": "pollWatch",
+                "type": "(arg0: number, arg1: number) => Array<string>"
+              },
+              {
+                "name": "watch",
+                "type": "(arg0: string) => number"
+              },
+              {
+                "name": "command",
+                "type": "(arg0: string, arg1: Array<string>, arg2: number) => { \"output\": string; \"status\": number; }"
+              },
+              {
+                "name": "archive",
+                "type": "(arg0: string, arg1: number) => number"
+              },
+              {
+                "name": "setTitle",
+                "type": "(arg0: string, arg1: string, arg2: string, arg3: string) => string | null"
+              },
+              {
+                "name": "setBody",
+                "type": "(arg0: string, arg1: string, arg2: string, arg3: string) => number"
+              },
+              {
+                "name": "appendLog",
+                "type": "(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string) => number"
+              },
+              {
+                "name": "add",
+                "type": "(arg0: string, arg1: string, arg2: string, arg3: string | null) => string | null"
+              },
+              {
+                "name": "move",
+                "type": "(arg0: string, arg1: string, arg2: string, arg3: string) => string | null"
+              },
+              {
+                "name": "pick",
+                "type": "(arg0: string, arg1: string, arg2: string, arg3: string, arg4: string) => { \"id\": string | null; \"status\": number; }"
+              },
+              {
+                "name": "findCard",
+                "type": "(arg0: string, arg1: string) => { \"column\": string; \"id\": string; } | null"
+              },
+              {
+                "name": "readCard",
+                "type": "(arg0: string, arg1: string, arg2: string) => { \"raw\": string; \"card\": { \"checklistTotal\": number; \"checklistDone\": number; \"mtime\": number; \"log\": Array<string>; \"body\": string; \"fields\": { [key: string]: string; }; \"due\": string | null; \"priority\": number; \"tags\": Array<string>; \"agent\": string | null; \"project\": string | null; \"title\": string; \"column\": string; \"id\": string; }; } | null"
+              },
+              {
+                "name": "createBoard",
+                "type": "(arg0: string, arg1: string) => number"
+              },
+              {
+                "name": "loadBoard",
+                "type": "(arg0: string) => { \"columns\": Array<{ \"cards\": Array<{ \"checklistTotal\": number; \"checklistDone\": number; \"mtime\": number; \"log\": Array<string>; \"body\": string; \"fields\": { [key: string]: string; }; \"due\": string | null; \"priority\": number; \"tags\": Array<string>; \"agent\": string | null; \"project\": string | null; \"title\": string; \"column\": string; \"id\": string; }>; \"limit\": number; \"label\": string; \"dir\": string; }>; \"profile\": string | null; \"title\": string; \"dir\": string; } | null"
+              },
+              {
+                "name": "FAILED",
+                "type": "number"
+              },
+              {
+                "name": "FULL",
+                "type": "number"
+              },
+              {
+                "name": "TAKEN",
+                "type": "number"
+              },
+              {
+                "name": "PICKED",
+                "type": "number"
+              }
+            ],
+            "id": "kanban.ts"
+          }
+        ],
+        "services": [],
+        "view": -1
+      },
+      "file": "kanban.zx",
+      "interface": "kanban.zx.d.ts",
+      "interface_sha256": "dc3fd54bd0ef713e4e325f4474736682b2afbbd3d6f309d7cf254f6cb8583497",
+      "kind": "library",
+      "sha256": "027b4f58fea7496758060f82419f6cca8b6e2386a8053d59f2a30371133e1bc5",
+      "source": "kanban.ts"
+    }
+  },
+  "format": 1,
+  "hosts": {
+    "files": {
+      "command.c": "38a67b2c4964888fd189614a347892a6642c1c2aa7754bbbea7255451d3a7953",
+      "kanban.c": "1734d9584211508cc05214090dabdb30acc06ccb23669571367d13143471d2c5",
+      "kanban.h": "7aa1d9d7cc5103bb35fa60da5dfc78b49ac6f9d1addb3b4479fd430ce38bed75",
+      "native.c": "2d960b4261df6b298befa680be24dc5951c58e6a25785979e16eea1791114f86",
+      "native.json": "d97f2841a3428f0ab0772ff81949693875fdad08c923fa3f9dab55dcfd9d836c"
+    },
+    "native": "native.json",
+    "service": null
+  },
+  "name": "ziran/kanban",
+  "toolchain": {
+    "commit": "39b6b8b54309910287eb9a9ae21ae36cfbe7ecb0",
+    "compiler_sha256": "8807df313b44eb0c10745836a459ab4c3150498c7eb6cc76f0befff30ca21866",
+    "repository": "ziran/tao",
+    "ziran_sha256": "840363c61122ea2f83415205eb6d8d645bb4adc4c9b4e738528b6a0136156308"
+  }
+}

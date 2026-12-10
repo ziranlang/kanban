@@ -14,6 +14,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -91,39 +92,42 @@ static int ends_with_txt(const char *name) {
 
 static int read_file(const char *path, char **out) {
   *out = NULL;
-  FILE *file = fopen(path, "rb");
-  if (!file) {
+  int file = open(path, O_RDONLY | O_BINARY);
+  if (file < 0) {
     return KANBAN_ERROR;
   }
-  size_t used = 0;
-  size_t capacity = 8192;
+  size_t used = 0, capacity = 8192;
   char *text = malloc(capacity);
   while (text) {
-    if (capacity - used < 4096) {
-      char *bigger = realloc(text, capacity * 2);
-      if (!bigger) {
-        free(text);
-        text = NULL;
-        break;
-      }
-      text = bigger;
-      capacity *= 2;
+    ssize_t count = read(file, text + used, capacity - used - 1);
+    if (count == 0) {
+      text[used] = 0;
+      *out = text;
+      close(file);
+      return KANBAN_OK;
     }
-    size_t read = fread(text + used, 1, capacity - used - 1, file);
-    used += read;
-    if (read == 0) {
+    if (count < 0) {
+      if (errno == EINTR) {
+        continue;
+      }
       break;
     }
+    used += (size_t)count;
+    if (capacity - used == 1) {
+      if (capacity > SIZE_MAX / 2) {
+        break;
+      }
+      char *grown = realloc(text, capacity * 2);
+      if (!grown) {
+        break;
+      }
+      text = grown;
+      capacity *= 2;
+    }
   }
-  int failed = ferror(file);
-  fclose(file);
-  if (!text || failed) {
-    free(text);
-    return KANBAN_ERROR;
-  }
-  text[used] = 0;
-  *out = text;
-  return KANBAN_OK;
+  close(file);
+  free(text);
+  return KANBAN_ERROR;
 }
 
 static int write_file_atomic(const char *path, const char *data) {

@@ -1,4 +1,4 @@
-/* Portable C99 core of the kanban board: a folder of column folders where a
+/* C99 core of the kanban board: a folder of column folders where a
    card is one human-readable text file. Parsing keeps every unknown byte, so
    hand edits and module writes never lose text. Every mutation writes a
    temporary file and renames it over the card, so a reader never sees a

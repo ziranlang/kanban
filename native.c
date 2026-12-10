@@ -1,4 +1,4 @@
-/* Kanban natives for Tao. All board and card knowledge lives in kanban.c and
+/* Kanban natives for Ziran. All board and card knowledge lives in kanban.c and
    command.c; these bindings only move values between the runtime and that
    core. Watching keeps one inotify handle per board on Linux and Android;
    other hosts, such as the browser, report watching as unsupported. */

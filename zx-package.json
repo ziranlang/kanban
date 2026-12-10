@@ -13,7 +13,6 @@
     }
   },
   "dependencies": {
-    "ziran/host": "3e9b517b8be891b3f826fff16d326dacadeadf27",
     "ziran/process": "latest"
   },
   "hosts": {

@@ -2,7 +2,7 @@
 // A board is a folder, its columns are folders, and every card is one
 // human-readable text file that can also be edited by hand.
 
-import { native } from "ziran/host";
+import { native } from "ziran";
 
 export interface Card {
   id: string;

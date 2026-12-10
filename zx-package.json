@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "ziran/kanban",
-  "description": "Folder-of-cards kanban boards: human-readable card files, atomic rename moves, pick races and inotify watching.",
+  "description": "Kanban boards stored as folders of readable card files.",
   "entries": {
     "kanban": {
       "source": "kanban.ts",

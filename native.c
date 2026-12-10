@@ -3,7 +3,7 @@
    core. Watching keeps one inotify handle per board on Linux and Android;
    other hosts, such as the browser, report watching as unsupported. */
 
-#include "zx/runtime.h"
+#include "zx/heap.h"
 
 #include "kanban.h"
 
@@ -36,34 +36,45 @@ static ZxValue object_of(ZxRuntime *r, const char *const *keys, const ZxValue *v
 }
 
 static ZxValue text_list(ZxRuntime *r, char *const *items, size_t count) {
-  ZxValue *values = count ? malloc(count * sizeof(ZxValue)) : NULL;
-  if (count && !values) {
-    return zx_array(r, NULL, 0);
-  }
+  ZxValue list = zx_heap_value(r, ZX_ARRAY, count);
   for (size_t i = 0; i < count; i++) {
-    values[i] = zx_utf8(r, items[i]);
+    list.heap->items[i] = zx_utf8(r, items[i]);
   }
-  ZxValue list = zx_array(r, values, count);
-  free(values);
   return list;
 }
 
-static ZxValue card_object(ZxRuntime *r, const KanbanCard *card) {
-  ZxValue *keys =
-      card->field_count ? malloc(card->field_count * sizeof(ZxValue)) : NULL;
-  ZxValue *values =
-      card->field_count ? malloc(card->field_count * sizeof(ZxValue)) : NULL;
-  size_t field_count = keys && values ? card->field_count : 0;
-  for (size_t i = 0; i < field_count; i++) {
-    keys[i] = zx_utf8(r, card->field_keys[i]);
-    values[i] = zx_utf8(r, card->field_values[i]);
+static const char *const card_fields[] = {
+    "id",  "column", "title", "project", "agent", "tags",          "priority",
+    "due", "fields", "body",  "log",     "mtime", "checklistDone", "checklistTotal"};
+#define CARD_FIELDS (sizeof card_fields / sizeof card_fields[0])
+
+static void card_keys(ZxRuntime *r, ZxValue keys[CARD_FIELDS]) {
+  for (size_t i = 0; i < CARD_FIELDS; i++) {
+    keys[i] = zx_utf8(r, card_fields[i]);
   }
-  ZxValue fields = zx_object(r, keys, values, field_count);
-  free(keys);
-  free(values);
-  static const char *const names[] = {
-      "id",  "column", "title", "project", "agent", "tags",          "priority",
-      "due", "fields", "body",  "log",     "mtime", "checklistDone", "checklistTotal"};
+}
+
+static ZxValue card_object(ZxRuntime *r, const KanbanCard *card,
+                           const ZxValue keys[CARD_FIELDS]) {
+  ZxValue local_keys[8] = {{0}}, local_values[8] = {{0}};
+  size_t field_count = card->field_count;
+  ZxValue *field_keys = local_keys, *field_values = local_values;
+  if (field_count > sizeof local_keys / sizeof local_keys[0]) {
+    field_keys = calloc(field_count, sizeof *field_keys);
+    field_values = calloc(field_count, sizeof *field_values);
+    if (!field_keys || !field_values) {
+      field_count = 0;
+    }
+  }
+  for (size_t i = 0; i < field_count; i++) {
+    field_keys[i] = zx_utf8(r, card->field_keys[i]);
+    field_values[i] = zx_utf8(r, card->field_values[i]);
+  }
+  ZxValue fields = zx_object(r, field_keys, field_values, field_count);
+  if (field_keys != local_keys) {
+    free(field_keys);
+    free(field_values);
+  }
   ZxValue items[] = {
       zx_utf8(r, card->id),
       zx_utf8(r, card->column),
@@ -80,21 +91,19 @@ static ZxValue card_object(ZxRuntime *r, const KanbanCard *card) {
       zx_number(card->checklist_done),
       zx_number(card->checklist_total),
   };
-  return object_of(r, names, items, sizeof items / sizeof items[0]);
+  return zx_object(r, keys, items, CARD_FIELDS);
 }
 
-static ZxValue column_cards(ZxRuntime *r, const char *dir, const char *column) {
+static ZxValue column_cards(ZxRuntime *r, const char *dir, const char *column,
+                            const ZxValue keys[CARD_FIELDS]) {
   KanbanCard *cards = NULL;
   size_t count = 0;
   kanban_read_column(dir, column, &cards, &count);
-  ZxValue *items = count ? malloc(count * sizeof(ZxValue)) : NULL;
-  size_t used = items ? count : 0;
-  for (size_t i = 0; i < used; i++) {
-    items[i] = card_object(r, &cards[i]);
+  ZxValue list = zx_heap_value(r, ZX_ARRAY, count);
+  for (size_t i = 0; i < count; i++) {
+    list.heap->items[i] = card_object(r, &cards[i], keys);
   }
   kanban_free_cards(cards, count);
-  ZxValue list = zx_array(r, items, used);
-  free(items);
   return list;
 }
 
@@ -109,6 +118,8 @@ static ZxValue method_load(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     free(dir);
     return zx_null();
   }
+  ZxValue keys[CARD_FIELDS];
+  card_keys(r, keys);
   ZxValue *columns = malloc((board.column_count + 1) * sizeof(ZxValue));
   size_t used = columns ? board.column_count : 0;
   for (size_t i = 0; i < used; i++) {
@@ -117,7 +128,7 @@ static ZxValue method_load(ZxRuntime *r, ZxValue fn, const ZxValue *args,
         zx_utf8(r, board.columns[i].dir),
         zx_utf8(r, board.columns[i].label),
         zx_number(board.columns[i].limit),
-        column_cards(r, dir, board.columns[i].dir),
+        column_cards(r, dir, board.columns[i].dir, keys),
     };
     columns[i] = object_of(r, names, items, 4);
   }
@@ -155,7 +166,9 @@ static ZxValue method_card(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue result = zx_null();
   if (kanban_read_card(dir, column, id, &card) == KANBAN_OK) {
     static const char *const names[] = {"card", "raw"};
-    ZxValue items[] = {card_object(r, &card), zx_utf8(r, card.raw)};
+    ZxValue keys[CARD_FIELDS];
+    card_keys(r, keys);
+    ZxValue items[] = {card_object(r, &card, keys), zx_utf8(r, card.raw)};
     result = object_of(r, names, items, 2);
     kanban_free_card(&card);
   }

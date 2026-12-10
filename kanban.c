@@ -13,6 +13,7 @@
 #include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,8 +23,11 @@
 #include <unistd.h>
 
 #if defined(__linux__) && !defined(__EMSCRIPTEN__)
-#include <fcntl.h>
 #include <sys/syscall.h>
+#endif
+
+#ifndef O_BINARY
+#define O_BINARY 0
 #endif
 
 #define KANBAN_MAX_COLUMNS 64
@@ -41,12 +45,19 @@ static char *join_path(const char *dir, const char *name) {
 }
 
 static char *card_path(const char *dir, const char *column, const char *id) {
-  char *folder = join_path(dir, column);
-  if (!folder) {
+  size_t dir_bytes = strlen(dir);
+  size_t column_bytes = strlen(column);
+  size_t id_bytes = strlen(id) + 1;
+  char *path = malloc(dir_bytes + 1 + column_bytes + 1 + id_bytes);
+  if (!path) {
     return NULL;
   }
-  char *path = join_path(folder, id);
-  free(folder);
+  memcpy(path, dir, dir_bytes);
+  path[dir_bytes] = '/';
+  char *name = path + dir_bytes + 1;
+  memcpy(name, column, column_bytes);
+  name[column_bytes] = '/';
+  memcpy(name + column_bytes + 1, id, id_bytes);
   return path;
 }
 
@@ -122,15 +133,24 @@ static int write_file_atomic(const char *path, const char *data) {
     return KANBAN_ERROR;
   }
   snprintf(temporary, bytes, "%s.%ld.tmp", path, (long)getpid());
-  FILE *file = fopen(temporary, "wb");
-  if (!file) {
+  int file = open(temporary, O_WRONLY | O_CREAT | O_TRUNC | O_BINARY, 0666);
+  if (file < 0) {
     free(temporary);
     return KANBAN_ERROR;
   }
   size_t length = strlen(data);
-  int failed = fwrite(data, 1, length, file) != length;
-  failed = fflush(file) != 0 || failed;
-  failed = fclose(file) != 0 || failed;
+  size_t written = 0;
+  while (written < length) {
+    ssize_t count = write(file, data + written, length - written);
+    if (count < 0 && errno == EINTR) {
+      continue;
+    }
+    if (count <= 0) {
+      break;
+    }
+    written += (size_t)count;
+  }
+  int failed = close(file) != 0 || written != length;
   if (failed || rename(temporary, path) != 0) {
     unlink(temporary);
     free(temporary);
@@ -339,6 +359,130 @@ int kanban_read_board(const char *dir, KanbanBoard *board) {
   return KANBAN_OK;
 }
 
+#if defined(__linux__) && !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
+#include <fcntl.h>
+#include <spawn.h>
+#include <sys/wait.h>
+
+extern char **environ;
+
+/* The folder that holds a board folder: "a/b/.kanban" -> "a/b". */
+static char *board_parent(const char *dir) {
+  char *parent = copy_text(dir);
+  if (!parent) {
+    return NULL;
+  }
+  size_t bytes = strlen(parent);
+  while (bytes > 1 && parent[bytes - 1] == '/') {
+    parent[--bytes] = 0;
+  }
+  char *slash = strrchr(parent, '/');
+  if (!slash) {
+    strcpy(parent, ".");
+  } else if (slash == parent) {
+    parent[1] = 0;
+  } else {
+    *slash = 0;
+  }
+  return parent;
+}
+
+/* The git directory of the work tree that contains FOLDER, following a
+   .git file (submodules and worktrees); NULL outside a repository. */
+static char *git_dir_for(const char *folder) {
+  char *at = realpath(folder, NULL);
+  while (at) {
+    char *dotgit = join_path(at, ".git");
+    struct stat info;
+    if (dotgit && stat(dotgit, &info) == 0) {
+      char *found = NULL;
+      char *text = NULL;
+      if (S_ISDIR(info.st_mode)) {
+        found = dotgit;
+        dotgit = NULL;
+      } else if (read_file(dotgit, &text) == KANBAN_OK &&
+                 !strncmp(text, "gitdir:", 7)) {
+        char *value = (char *)skip_spaces(text + 7);
+        value[strcspn(value, "\r\n")] = 0;
+        found = value[0] == '/' ? copy_text(value) : join_path(at, value);
+      }
+      free(text);
+      free(dotgit);
+      free(at);
+      return found;
+    }
+    free(dotgit);
+    char *slash = strrchr(at, '/');
+    if (!slash || slash == at) {
+      break;
+    }
+    *slash = 0;
+  }
+  free(at);
+  return NULL;
+}
+
+/* Runs `git -C FOLDER check-ignore -q .kanban/`: 0 when ignored, 1 when
+   not, anything else when git is missing or fails. */
+static int git_ignores_board(const char *folder) {
+  posix_spawn_file_actions_t actions;
+  if (posix_spawn_file_actions_init(&actions) != 0) {
+    return -1;
+  }
+  posix_spawn_file_actions_addopen(&actions, 1, "/dev/null", O_WRONLY, 0);
+  posix_spawn_file_actions_addopen(&actions, 2, "/dev/null", O_WRONLY, 0);
+  char *argv[] = {"git", "-C", (char *)folder, "check-ignore", "-q", ".kanban/", NULL};
+  pid_t child = 0;
+  int failed = posix_spawnp(&child, "git", &actions, NULL, argv, environ);
+  posix_spawn_file_actions_destroy(&actions);
+  int status = 0;
+  if (failed || waitpid(child, &status, 0) != child || !WIFEXITED(status)) {
+    return -1;
+  }
+  return WEXITSTATUS(status);
+}
+
+/* Keeps a new board out of git: when the folder is in a work tree that does
+   not ignore .kanban/ yet, adds it to that repository's local, untracked
+   info/exclude. A tracked .gitignore is never touched. */
+static void exclude_board(const char *dir) {
+  char *folder = board_parent(dir);
+  char *git_dir = folder ? git_dir_for(folder) : NULL;
+  if (!git_dir || git_ignores_board(folder) != 1) {
+    free(git_dir);
+    free(folder);
+    return;
+  }
+  char *info = join_path(git_dir, "info");
+  char *exclude =
+      info && ensure_dir(info) == KANBAN_OK ? join_path(info, "exclude") : NULL;
+  char *text = NULL;
+  if (exclude && read_file(exclude, &text) != KANBAN_OK) {
+    text = copy_text("");
+  }
+  if (exclude && text) {
+    size_t bytes = strlen(text);
+    size_t total = bytes + 16;
+    char *updated = malloc(total);
+    if (updated) {
+      snprintf(updated, total, "%s%s.kanban/\n", text,
+               bytes && text[bytes - 1] != '\n' ? "\n" : "");
+      write_file_atomic(exclude, updated);
+      free(updated);
+    }
+  }
+  free(text);
+  free(exclude);
+  free(info);
+  free(git_dir);
+  free(folder);
+}
+#else
+static void exclude_board(const char *dir) {
+  (void)dir;
+}
+#endif
+
 int kanban_create_board(const char *dir, const char *title) {
   if (ensure_dir(dir) != KANBAN_OK) {
     return KANBAN_ERROR;
@@ -372,6 +516,9 @@ int kanban_create_board(const char *dir, const char *title) {
     free(folder);
   }
   kanban_free_board(&board);
+  if (result == KANBAN_OK) {
+    exclude_board(dir);
+  }
   return result;
 }
 
@@ -458,18 +605,28 @@ static void push_field(KanbanCard *card, const char *key, size_t key_bytes,
   }
 }
 
-static void append_title_word(KanbanCard *card, const char *word, size_t bytes) {
-  size_t used = card->title ? strlen(card->title) : 0;
-  char *grown = realloc(card->title, used + (used ? 1 : 0) + bytes + 1);
-  if (!grown) {
-    return;
+static void append_title_word(KanbanCard *card, size_t *length, size_t *capacity,
+                              const char *word, size_t bytes) {
+  size_t used = *length;
+  size_t required = used + (used ? 1 : 0) + bytes + 1;
+  if (required > *capacity) {
+    size_t next = *capacity ? *capacity : 32;
+    while (next < required) {
+      next *= 2;
+    }
+    char *grown = realloc(card->title, next);
+    if (!grown) {
+      return;
+    }
+    card->title = grown;
+    *capacity = next;
   }
-  card->title = grown;
   if (used) {
-    grown[used++] = ' ';
+    card->title[used++] = ' ';
   }
-  memcpy(grown + used, word, bytes);
-  grown[used + bytes] = 0;
+  memcpy(card->title + used, word, bytes);
+  *length = used + bytes;
+  card->title[*length] = 0;
 }
 
 static void replace_text(char **slot, const char *start, size_t bytes) {
@@ -480,6 +637,7 @@ static void replace_text(char **slot, const char *start, size_t bytes) {
 void kanban_parse_title(const char *line, KanbanCard *card) {
   memset(card, 0, sizeof *card);
   const char *at = line;
+  size_t title_length = 0, title_capacity = 0;
   for (;;) {
     at = skip_spaces(at);
     const char *start = at;
@@ -508,7 +666,7 @@ void kanban_parse_title(const char *line, KanbanCard *card) {
         push_field(card, start, key_bytes, colon + 1, value_bytes);
       }
     } else {
-      append_title_word(card, start, bytes);
+      append_title_word(card, &title_length, &title_capacity, start, bytes);
     }
   }
 }
@@ -686,11 +844,7 @@ int kanban_read_card(const char *dir, const char *column, const char *id,
   }
   long long mtime = file_mtime_ms(path);
   free(path);
-  char *raw = parts.has_newline ? rebuild_raw(parts.head, parts.body_part,
-                                              parts.log_body, parts.has_log)
-                                : copy_text(parts.head);
   kanban_parse_title(parts.head, card);
-  card->raw = raw;
   card->mtime_ms = mtime;
   card->id = copy_text(id);
   card->column = copy_text(column);
@@ -700,8 +854,14 @@ int kanban_read_card(const char *dir, const char *column, const char *id,
   if (parts.has_log) {
     read_log_lines(parts.log_body, card);
   }
-  free_parts(&parts);
-  if (!card->id || !card->column || !card->body || !card->raw) {
+  if (parts.has_newline) {
+    parts.body_part[-1] = '\n';
+  }
+  if (parts.has_log) {
+    parts.log_body[-6] = '#';
+  }
+  card->raw = parts.raw;
+  if (!card->id || !card->column || !card->body) {
     kanban_free_card(card);
     return KANBAN_ERROR;
   }
@@ -1103,20 +1263,26 @@ int kanban_set_body(const char *dir, const char *column, const char *id,
     return KANBAN_ERROR;
   }
   /* One blank line after the title, then the new body ending in a newline. */
+  size_t head_bytes = strlen(parts.head);
   size_t body_bytes = strlen(body);
-  char *body_part = malloc(body_bytes + 3);
-  char *raw = NULL;
-  if (body_part) {
-    size_t at = 0;
-    body_part[at++] = '\n';
-    memcpy(body_part + at, body, body_bytes);
-    at += body_bytes;
-    if (body_bytes > 0 && body_part[at - 1] != '\n') {
-      body_part[at++] = '\n';
+  size_t log_bytes = parts.has_log ? strlen(parts.log_body) : 0;
+  char *raw = malloc(head_bytes + body_bytes + log_bytes + 10);
+  if (raw) {
+    memcpy(raw, parts.head, head_bytes);
+    char *out = raw + head_bytes;
+    *out++ = '\n';
+    *out++ = '\n';
+    memcpy(out, body, body_bytes);
+    out += body_bytes;
+    if (body_bytes > 0 && body[body_bytes - 1] != '\n') {
+      *out++ = '\n';
     }
-    body_part[at] = 0;
-    raw = rebuild_raw(parts.head, body_part, parts.log_body, parts.has_log);
-    free(body_part);
+    if (parts.has_log) {
+      memcpy(out, "## Log", 6);
+      memcpy(out + 6, parts.log_body, log_bytes);
+      out += 6 + log_bytes;
+    }
+    *out = 0;
   }
   int result = raw ? write_file_atomic(path, raw) : KANBAN_ERROR;
   free(raw);

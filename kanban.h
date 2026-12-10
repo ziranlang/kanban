@@ -58,7 +58,9 @@ typedef struct {
 
 /* Boards. A folder without board.txt gets the four default columns. */
 /* Creates DIR with a board.txt titled TITLE when it has none, and every
-   column folder the board names. An existing board.txt is left untouched. */
+   column folder the board names. An existing board.txt is left untouched.
+   Inside a git work tree that does not ignore .kanban/ yet, .kanban/ is
+   added to the repository's local info/exclude. */
 int kanban_create_board(const char *dir, const char *title);
 int kanban_read_board(const char *dir, KanbanBoard *board);
 void kanban_free_board(KanbanBoard *board);

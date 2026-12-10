@@ -327,12 +327,24 @@ static int command_move(const char *dir, size_t count, char *const *args,
   if (!moved) {
     put(out, "kanban: move failed\n");
     status = EXIT_FAILED;
-  } else if (!strcmp(to, "done") && strcmp(column, "done")) {
+  } else if (strcmp(column, to)) {
+    /* "moved from X to Y" tells the app where a Waiting card came from. */
     char *who = card_agent(dir, to, moved);
-    if (!who || log_line(dir, to, moved, who, "done") != KANBAN_OK) {
+    size_t bytes = strlen(column) + strlen(to) + 16;
+    char *what = malloc(bytes);
+    int logged = who && what;
+    if (logged) {
+      snprintf(what, bytes, "moved from %s to %s", column, to);
+      logged = log_line(dir, to, moved, who, what) == KANBAN_OK;
+    }
+    if (logged && !strcmp(to, "done")) {
+      logged = log_line(dir, to, moved, who, "done") == KANBAN_OK;
+    }
+    if (!logged) {
       put(out, "kanban: moved, but the log line failed\n");
       status = EXIT_FAILED;
     }
+    free(what);
     free(who);
   }
   if (moved) {

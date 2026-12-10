@@ -8,15 +8,12 @@ enum {
   KANBAN_OK = 0,
   /* The card was already moved: another agent won the pick race. */
   KANBAN_TAKEN = 1,
-  /* The target column is at its WIP limit. */
-  KANBAN_FULL = 2,
   KANBAN_ERROR = -1
 };
 
 typedef struct {
   char *dir;   /* folder name used in paths, e.g. in_progress */
   char *label; /* shown label, e.g. In Progress */
-  int limit;   /* WIP limit, 0 = unlimited */
 } KanbanColumn;
 
 typedef struct {
@@ -91,9 +88,8 @@ void kanban_time_text(char out[32]);
 /* Mutations. Every write is a temporary file plus rename, and no move ever
    replaces an existing card: a name taken in the target column gets -2. */
 /* Renames the card from FROM into TO, claims it with @agent and logs it.
-   KANBAN_TAKEN when another agent moved it first, KANBAN_FULL when TO is at
-   its limit. PICKED_ID receives the card's id in TO. A NULL or empty WHEN
-   logs the current local time. */
+   KANBAN_TAKEN when another agent moved it first. PICKED_ID receives the card's id in
+   TO. A NULL or empty WHEN logs the current local time. */
 int kanban_pick(const char *dir, const char *id, const char *from, const char *to,
                 const char *agent, const char *when, char **picked_id);
 /* Returns the malloc'd new id, or NULL when the move failed. */
@@ -114,8 +110,8 @@ char *kanban_set_title(const char *dir, const char *column, const char *id,
 int kanban_archive(const char *dir, int days);
 
 /* The command-line tool: ARGS are the words after the program name. Writes
-   what to print into OUTPUT and returns the exit status (0 ok, 1 taken or
-   full, 2 usage or failure). */
+   what to print into OUTPUT and returns the exit status (0 ok, 1 taken,
+   2 usage or failure). */
 int kanban_command(const char *dir, size_t count, char *const *args,
                    KanbanText *output);
 void kanban_text_free(KanbanText *text);

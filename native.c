@@ -123,14 +123,13 @@ static ZxValue method_load(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue *columns = malloc((board.column_count + 1) * sizeof(ZxValue));
   size_t used = columns ? board.column_count : 0;
   for (size_t i = 0; i < used; i++) {
-    static const char *const names[] = {"dir", "label", "limit", "cards"};
+    static const char *const names[] = {"dir", "label", "cards"};
     ZxValue items[] = {
         zx_utf8(r, board.columns[i].dir),
         zx_utf8(r, board.columns[i].label),
-        zx_number(board.columns[i].limit),
         column_cards(r, dir, board.columns[i].dir, keys),
     };
-    columns[i] = object_of(r, names, items, 4);
+    columns[i] = object_of(r, names, items, 3);
   }
   static const char *const names[] = {"dir", "title", "profile", "columns"};
   ZxValue items[] = {
@@ -357,6 +356,7 @@ typedef struct {
   int used;
   int fd;
   int root;
+  int woken;
   char *dir;
   int wds[KANBAN_WATCH_COLUMNS];
   char *columns[KANBAN_WATCH_COLUMNS];
@@ -437,6 +437,8 @@ static ZxValue method_watch(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   memset(watch, 0, sizeof *watch);
   watch->used = 1;
+  /* With a UI host, a change wakes the UI loop for the frame that polls. */
+  watch->woken = r->wake && r->wake(r, fd, 1) == 0;
   watch->fd = fd;
   watch->root = root;
   watch->dir = dir;
@@ -509,12 +511,14 @@ static ZxValue method_poll_watch(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static ZxValue method_unwatch(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                               size_t count) {
-  (void)r;
   (void)fn;
   KanbanWatch *watch = watch_at(zx_check_number(args, count, 0, "kanban.unwatch"));
   if (watch) {
     for (size_t i = 0; i < watch->count; i++) {
       free(watch->columns[i]);
+    }
+    if (watch->woken && r->wake) {
+      r->wake(r, watch->fd, 0);
     }
     close(watch->fd);
     free(watch->dir);

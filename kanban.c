@@ -257,7 +257,7 @@ static const char *skip_spaces(const char *at) {
   return at;
 }
 
-/* columns: todo "To Do" | in_progress "In Progress" limit 5 | done */
+/* columns: todo "To Do" | in_progress "In Progress" | done */
 static void parse_columns(const char *at, KanbanBoard *board) {
   while (*at && board->column_count < KANBAN_MAX_COLUMNS) {
     at = skip_spaces(at);
@@ -285,10 +285,8 @@ static void parse_columns(const char *at, KanbanBoard *board) {
         at++;
       }
     }
-    at = skip_spaces(at);
-    if (!strncmp(at, "limit", 5) && (at[5] == ' ' || at[5] == '\t')) {
-      column->limit = atoi(at + 5);
-    }
+    /* Anything else up to the next "|", such as an old "limit 5", is
+       not part of the column. */
     while (*at && *at != '|') {
       at++;
     }
@@ -944,24 +942,6 @@ int kanban_read_column(const char *dir, const char *column, KanbanCard **cards,
   return result;
 }
 
-static size_t column_size(const char *dir, const char *column) {
-  char *folder = join_path(dir, column);
-  DIR *open = folder ? opendir(folder) : NULL;
-  free(folder);
-  size_t count = 0;
-  if (!open) {
-    return 0;
-  }
-  struct dirent *entry;
-  while ((entry = readdir(open)) != NULL) {
-    if (entry->d_name[0] != '.' && ends_with_txt(entry->d_name)) {
-      count++;
-    }
-  }
-  closedir(open);
-  return count;
-}
-
 char *kanban_card_id(const char *name) {
   if (ends_with_txt(name)) {
     return copy_text(name);
@@ -1126,16 +1106,6 @@ static char *head_with_agent(const char *head, const char *agent) {
 int kanban_pick(const char *dir, const char *id, const char *from, const char *to,
                 const char *agent, const char *when, char **picked_id) {
   *picked_id = NULL;
-  KanbanBoard board;
-  if (kanban_read_board(dir, &board) != KANBAN_OK) {
-    return KANBAN_ERROR;
-  }
-  const KanbanColumn *target = kanban_board_column(&board, to);
-  int limit = target ? target->limit : 0;
-  kanban_free_board(&board);
-  if (limit > 0 && column_size(dir, to) >= (size_t)limit) {
-    return KANBAN_FULL;
-  }
   char *to_folder = join_path(dir, to);
   int ready = to_folder && ensure_dir(to_folder) == KANBAN_OK;
   free(to_folder);

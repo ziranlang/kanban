@@ -8,7 +8,7 @@ checkout.
 
 ```text
 <project>/.kanban/
-  board.txt          title:, profile:, columns: dir "Label" limit N | ...
+  board.txt          title:, profile:, columns: dir "Label" | ...
   todo/              one card per file, e.g. mui-in-c.txt
   in_progress/
   waiting/
@@ -43,10 +43,12 @@ A folder without `board.txt` gets the columns `todo`, `in_progress`,
   `RENAME_NOREPLACE`, and a name taken in the target column gets `-2`, `-3`.
 - Picking up a card is the rename from `todo/` to `in_progress/`. When two
   agents race, exactly one rename succeeds; the other reports the card as
-  taken. A pick into a column at its WIP limit is refused.
+  taken.
 - Watching uses inotify on the board folder and its column folders (Linux
-  and Android) and picks up columns created later. Other hosts, such as the
-  browser, report watching as unsupported.
+  and Android) and picks up columns created later. Inside a UI host the
+  watch registers its descriptor with the host, so a change wakes the UI
+  loop for the frame that polls it and an idle board costs nothing. Other
+  hosts, such as the browser, report watching as unsupported.
 - Cards in a column are ordered by priority, then due date, then oldest first.
 
 ## Layout
@@ -87,6 +89,6 @@ kanban archive [days]
 ```
 
 The board folder is `$KANBAN_DIR`, or `.kanban` in the current folder. The
-exit status is 0 on success, 1 when a pick is taken or the column is full,
+exit status is 0 on success, 1 when a pick is taken,
 and 2 for usage errors and failures. Build the tool with
 `./ziran build modules/kanban/cli.ts --target native -o build/kanban`.

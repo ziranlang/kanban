@@ -24,7 +24,6 @@ export interface Card {
 export interface Column {
   dir: string;
   label: string;
-  limit: number;
   cards: Card[];
 }
 
@@ -55,10 +54,9 @@ export interface CommandResult {
   output: string;
 }
 
-/** Results of pick: won, taken by another agent, or the column is full. */
+/** Results of pick: won or taken by another agent. */
 export const PICKED = 0;
 export const TAKEN = 1;
-export const FULL = 2;
 export const FAILED = -1;
 
 /** Reads the whole board, cards in board order; null when DIR is not a

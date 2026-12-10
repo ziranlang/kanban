@@ -177,12 +177,7 @@ static int list_board(const char *dir, const char *only, int as_json, KanbanText
     size_t count = 0;
     kanban_read_column(dir, column->dir, &cards, &count);
     if (!as_json) {
-      put(out, "== %s (%zu", column->label, count);
-      if (column->limit) {
-        put(out, "/%d%s", column->limit,
-            count > (size_t)column->limit ? ", over limit" : "");
-      }
-      put(out, ")\n");
+      put(out, "== %s (%zu)\n", column->label, count);
     }
     for (size_t k = 0; k < count; k++) {
       if (as_json) {
@@ -284,9 +279,6 @@ static int command_pick(const char *dir, size_t count, char *const *args,
     put(out, "in_progress/%s\n", picked);
   } else if (result == KANBAN_TAKEN) {
     put(out, "taken: %s is no longer in todo/\n", args[1]);
-    status = EXIT_REFUSED;
-  } else if (result == KANBAN_FULL) {
-    put(out, "full: in_progress is at its limit\n");
     status = EXIT_REFUSED;
   } else {
     put(out, "kanban: pick failed\n");

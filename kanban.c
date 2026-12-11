@@ -1177,7 +1177,8 @@ char *kanban_add_card(const char *dir, const char *column, const char *title_lin
   char *slug = kanban_title_slug(parsed.title ? parsed.title : "");
   kanban_free_card_fields(&parsed);
   char *folder = join_path(dir, column);
-  int ready = slug && folder && ensure_dir(folder) == KANBAN_OK;
+  int ready =
+      slug && folder && ensure_dir(dir) == KANBAN_OK && ensure_dir(folder) == KANBAN_OK;
   free(folder);
   size_t body_bytes = body ? strlen(body) : 0;
   size_t bytes = strlen(title_line) + body_bytes + 4;

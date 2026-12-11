@@ -92,3 +92,9 @@ The board folder is `$KANBAN_DIR`, or `.kanban` in the current folder. The
 exit status is 0 on success, 1 when a pick is taken,
 and 2 for usage errors and failures. Build the tool with
 `./ziran build modules/kanban/cli.ts --target native -o build/kanban`.
+
+Build `cli.ts` with `--target web` to run a command in a browser. Supply one
+`arg` query parameter per word. For example, open `cli.html?arg=add&arg=First%20card`
+then `cli.html?arg=list&arg=--json` on the same origin. The first add creates
+the board directory. Its relative files persist in IndexedDB for this page path.
+Use HTTPS or localhost so Web Locks can serialize commands across tabs.

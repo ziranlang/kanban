@@ -85,6 +85,9 @@ char *kanban_title_slug(const char *title_text);
 /* The local time as "YYYY-MM-DD HH:MM" for log lines. */
 void kanban_time_text(char out[32]);
 
+/* Deletes one card file; 0 on success, -1 on failure. */
+int kanban_remove_card(const char *dir, const char *column, const char *id);
+
 /* Mutations. Every write is a temporary file plus rename, and no move ever
    replaces an existing card: a name taken in the target column gets -2. */
 /* Renames the card from FROM into TO, claims it with @agent and logs it.

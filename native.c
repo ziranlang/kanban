@@ -310,6 +310,19 @@ static ZxValue method_set_title(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return result;
 }
 
+static ZxValue method_remove(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  char *dir = zx_check_string(r, args, count, 0, NULL, "kanban.remove");
+  char *column = zx_check_string(r, args, count, 1, NULL, "kanban.remove");
+  char *id = zx_check_string(r, args, count, 2, NULL, "kanban.remove");
+  int result = kanban_remove_card(dir, column, id);
+  free(dir);
+  free(column);
+  free(id);
+  return zx_number(result);
+}
+
 static ZxValue method_archive(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                               size_t count) {
   (void)fn;
@@ -569,6 +582,7 @@ void zx_kanban_register(ZxRuntime *r, void *host) {
   zx_register_native(r, "kanban.log", method_log);
   zx_register_native(r, "kanban.setBody", method_set_body);
   zx_register_native(r, "kanban.setTitle", method_set_title);
+  zx_register_native(r, "kanban.remove", method_remove);
   zx_register_native(r, "kanban.archive", method_archive);
   zx_register_native(r, "kanban.command", method_command);
   zx_register_native(r, "kanban.watch", method_watch);

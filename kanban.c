@@ -1228,6 +1228,14 @@ int kanban_append_log(const char *dir, const char *column, const char *id,
   return result;
 }
 
+int kanban_remove_card(const char *dir, const char *column, const char *id) {
+  char *path = card_path(dir, column, id);
+  if (!path) return KANBAN_ERROR;
+  int result = unlink(path) == 0 ? KANBAN_OK : KANBAN_ERROR;
+  free(path);
+  return result;
+}
+
 int kanban_set_body(const char *dir, const char *column, const char *id,
                     const char *body) {
   char *path = card_path(dir, column, id);

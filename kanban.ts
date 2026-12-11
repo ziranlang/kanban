@@ -126,6 +126,10 @@ export const setTitle: (
   title: string
 ) => string | null = native("kanban.setTitle");
 
+/** Deletes one card file; 0 on success, -1 on failure. */
+export const remove: (dir: string, column: string, id: string) => number =
+  native("kanban.remove");
+
 /** Moves done/ cards older than DAYS into archive/; the count, or -1. */
 export const archive: (dir: string, days: number) => number = native("kanban.archive");
 

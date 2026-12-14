@@ -1,6 +1,7 @@
 {
   "format": 1,
   "name": "ziran/kanban",
+  "license": "BSD-3-Clause",
   "description": "Kanban boards stored as folders of readable card files.",
   "entries": {
     "kanban": {
@@ -20,5 +21,6 @@
     "include": [
       "kanban.h"
     ]
-  }
+  },
+  "assets": ["LICENSE"]
 }

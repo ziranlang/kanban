@@ -88,6 +88,10 @@ kanban list [column] [--json]
 kanban archive [days]
 ```
 
+To run a command inside an application, import `run` from `ziran/kanban/cli`.
+`run(directory, ["kanban", "list", "--json"])` returns `{ status, output }`
+without ending the caller. The command entry reads its arguments at startup.
+
 The board folder is `$KANBAN_DIR`, or `.kanban` in the current folder. The
 exit status is 0 on success, 1 when a pick is taken,
 and 2 for usage errors and failures. Build the tool with

@@ -1,5 +1,6 @@
 {
   "format": 1,
+  "imageFormat": "ZX01",
   "name": "ziran/kanban",
   "license": "BSD-3-Clause",
   "description": "Kanban boards stored as folders of readable card files.",
@@ -14,7 +15,7 @@
     }
   },
   "dependencies": {
-    "ziran/process": "333f5d3eb04f2ab828c2c5f465bb9e925bbadf76"
+    "ziran/process": "3e0c63fb5bc028bc55a050bc5b594f5c2f10b2e2"
   },
   "hosts": {
     "native": "native.json",

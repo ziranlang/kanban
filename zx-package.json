@@ -15,7 +15,7 @@
     }
   },
   "dependencies": {
-    "ziran/process": "02b01a38d39b691fcf494ca380a346de311f3d4b"
+    "ziran/process": "dfebac02035e72c7c1702051c70c3c6cc2968c88"
   },
   "hosts": {
     "native": "native.json",
@@ -23,5 +23,7 @@
       "kanban.h"
     ]
   },
-  "assets": ["LICENSE"]
+  "assets": [
+    "LICENSE"
+  ]
 }

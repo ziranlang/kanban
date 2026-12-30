@@ -15,7 +15,7 @@
     }
   },
   "dependencies": {
-    "ziran/process": "b68b2292ea2cfc74a45ae7a07055cf039714538f"
+    "ziran/process": "d5066cd9b055ae6ca398a5cda1bd4c56cea5d527"
   },
   "hosts": {
     "native": "native.json",
